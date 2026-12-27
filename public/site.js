@@ -27,17 +27,24 @@ $("#theme").onclick = () => {
     localStorage.setItem("theme", dark ? "dark" : "light");
   } catch {}
 };
-$("#menu").onclick = () =>
-  $("#menu").setAttribute("aria-expanded", $("#nav").classList.toggle("open"));
+$("#menu").onclick = () => {
+  const open = $("#nav").classList.toggle("open");
+  $("#menu").setAttribute("aria-expanded", open);
+  if (open) $("#nav a").focus();
+};
 function closeNav() {
   $("#menu").setAttribute("aria-expanded", "false");
   $("#nav").classList.remove("open");
 }
-document.addEventListener("click", (e) => {
-  if (!e.target.closest("header")) closeNav();
-});
+for (const event of ["click", "focusin"])
+  document.addEventListener(event, (e) => {
+    if (!e.target.closest("header")) closeNav();
+  });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeNav();
+  if (e.key === "Escape" && $("#nav").classList.contains("open")) {
+    closeNav();
+    $("#menu").focus();
+  }
 });
 
 export const saved = new Set(read("saved", []));
@@ -87,12 +94,18 @@ window.addEventListener("pageshow", (e) => {
     document.dispatchEvent(new Event("saved"));
   }
 });
-// Restore the filtered view and scroll position on return from a term.
+// The referrer drops URL fragments. Return to the list when the full
+// introduction would otherwise put the terms below the fold.
 const back = $(".back");
-if (
-  back &&
-  document.referrer &&
-  new URL(document.referrer).origin === location.origin &&
-  new URL(document.referrer).pathname === "/"
-)
-  back.href = document.referrer;
+if (back && document.referrer) {
+  const previous = new URL(document.referrer);
+  if (previous.origin === location.origin && previous.pathname === "/") {
+    if (
+      $(".reading [data-copy-link]") &&
+      !previous.searchParams.get("q") &&
+      !previous.searchParams.has("saved")
+    )
+      previous.hash = "terms";
+    back.href = previous.href;
+  }
+}

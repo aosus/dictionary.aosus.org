@@ -10,7 +10,7 @@ const cards = all(".card"),
   filters = all(".filters button");
 // Legacy glossary bookmarks use the filename, a synonym or an abbreviation.
 function openBookmark() {
-  if (!location.hash || location.hash === "#main") return;
+  if (!location.hash || ["#main", "#terms"].includes(location.hash)) return;
   const key = location.hash.slice(1).toLowerCase();
   const target = cards.find((c) =>
     c.dataset.names.toLowerCase().split(",").filter(Boolean).includes(key),
@@ -36,6 +36,8 @@ if (savedOnly) {
   $("h1").textContent = "المحفوظات";
   $(".intro p").textContent = "المصطلحات التي حفظتها على هذا الجهاز.";
   $(".suggest").hidden = true;
+  $(".examples").hidden = true;
+  query.setAttribute("aria-label", "ابحث في المحفوظات");
   query.placeholder = "ابحث في المحفوظات…";
 }
 function view(value) {
@@ -52,13 +54,14 @@ const entries = cards.map((card) => ({
   card,
   ...card.dataset,
   en: card.querySelector("bdi").textContent,
-  ar: card.querySelector("h2").textContent,
+  ar: card.querySelector("h3").textContent,
 }));
 const collator = new Intl.Collator("ar", { sensitivity: "base" });
 function refresh(reset = true) {
   if (reset) limit = 24;
   const norm = (s) => normalize(s, $("#exact").checked);
   const q = norm(query.value);
+  $(".hero").classList.toggle("compact", savedOnly || !!query.value);
   $("#clear").hidden = !query.value;
   $("kbd").hidden = !!query.value;
   const found = [];
@@ -141,15 +144,23 @@ $("#random").onclick = () =>
   location.assign(
     cards[Math.floor(Math.random() * cards.length)].querySelector("a").href,
   );
-function search(s) {
-  query.value = s;
-  stage = "all";
+function search(value) {
+  if (value !== undefined) {
+    query.value = value;
+    stage = "all";
+    prefs(false);
+    query.focus({ preventScroll: true });
+  }
   refresh();
-  query.focus();
+  // Keep the field visible when the opening section changes height.
+  const rect = query.getBoundingClientRect();
+  if (rect.top < $("header").offsetHeight || rect.bottom > innerHeight)
+    query.scrollIntoView({ block: "center", behavior: "instant" });
 }
 all("[data-query]").forEach((b) => (b.onclick = () => search(b.dataset.query)));
 $("#clear").onclick = () => search("");
-query.oninput = order.onchange = () => refresh();
+query.oninput = () => search();
+order.onchange = () => refresh();
 function prefs(show) {
   $("#prefs").hidden = !show;
   $("#options").setAttribute("aria-expanded", show);

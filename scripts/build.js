@@ -5,6 +5,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { calligraphy } from "./pattern.js";
 import { loadEntries, exportTsv } from "./entries.js";
 import {
   esc,
@@ -21,6 +22,7 @@ import {
 const { entries, links } = loadEntries();
 const base = "https://dictionary.aosus.org";
 const routes = [];
+const logo = `<a href="https://aosus.org/" class="logo" aria-label="موقع أسس"><img src="/brand/logo-text.svg" alt="أسس" width="113" height="32" loading="lazy"><img src="/brand/logo-text-dark.svg" alt="أسس" width="113" height="32" loading="lazy"></a>`;
 rmSync("dist", { recursive: true, force: true });
 cpSync("public", "dist", { recursive: true });
 const write = (path, data) => writeFileSync("dist/" + path, data);
@@ -33,10 +35,10 @@ function page(
 ) {
   const title = esc(label + " | معجم أسس");
   const nav = [
-    ["/", "المعجم", "book-open"],
-    ["/?saved=1", "المحفوظات", "bookmark"],
-    ["/resources/", "الموارد", "library-big"],
-    ["/about/", "عن المعجم", "info"],
+    ["/", "المعجم"],
+    ["/?saved=1", "المحفوظات"],
+    ["/resources/", "الموارد"],
+    ["/about/", "عن المعجم"],
   ];
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -48,26 +50,44 @@ function page(
 <meta property="og:type" content="website"><meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${base}${path}">
+<meta property="og:image" content="${base}/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#008a2f">
 <link rel="preload" as="font" href="/fonts/almarai/Almarai-700-arabic.woff2" type="font/woff2" crossorigin>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/site.css">
 <script type="module" src="/site.js"></script>
 </head>
 <body>
+<header class="nav"><div class="wrap top">
 <a class="skip" href="#main">تخطّ إلى المحتوى</a>
-<header><div class="wrap top">
-<a href="https://aosus.org/" class="logo" aria-label="موقع أسس"><img src="/brand/logo-text.svg" alt="أسس" width="113" height="32"><img src="/brand/logo-text-dark.svg" alt="أسس" width="113" height="32"></a>
-<nav id="nav">${nav.map(([url, text, i]) => `<a href="${url}" ${active === url ? 'aria-current="page"' : ""}>${icon(i)}${text}</a>`).join("")}</nav>
+${logo}
+<nav id="nav">${nav.map(([url, text]) => `<a href="${url}" ${active === url ? 'aria-current="page"' : ""}>${text}</a>`).join("")}</nav>
 <div class="tools">
+<a href="/editor/" class="add">${icon("plus")}أضف مصطلحًا</a>
 <button class="icon" id="theme" title="تغيير المظهر" aria-label="تغيير المظهر">${icon("moon")}${icon("sun")}</button>
-<a href="/editor/" class="primary">${icon("plus")}أضف مصطلحًا</a>
 <button class="icon" id="menu" aria-expanded="false" aria-controls="nav" aria-label="القائمة">${icon("menu")}</button>
 </div></div></header>
 <main id="main">${content}</main>
-<footer><div class="wrap"><span>معجم أسس للمصطلحات التقنية</span>
-<a href="https://translation.aosus.org/">دليل الترجمة ${icon("external-link")}</a>
-<a href="https://discourse.aosus.org/t/topic/2487">مجتمع أسس ${icon("external-link")}</a>
-<a href="${repo}">GitHub ${icon("external-link")}</a></div></footer>
+<footer class="closing"><div class="wrap">
+  <div class="columns">
+    <div class="about">${logo}<p>يحرّر مجتمع أسس هذا المعجم لمساعدة المترجمين على اختيار المقابل العربي للمصطلحات التقنية.</p></div>
+    <div><h2>المعجم</h2>
+      <a href="/#terms">تصفّح المصطلحات</a>
+      <a href="/resources/">موارد وإرشادات</a>
+      <a href="/about/">عن المعجم</a>
+    </div>
+    <div><h2>مجتمع أسس</h2>
+      <a href="https://aosus.org/">موقع أسس ${icon("external-link")}</a>
+      <a href="https://translation.aosus.org/">دليل الترجمة ${icon("external-link")}</a>
+      <a href="https://discourse.aosus.org/t/topic/2487">نقاش المصطلحات ${icon("external-link")}</a>
+    </div>
+    <div><h2>ساهم في المعجم</h2>
+      <a href="/editor/" class="primary">${icon("plus")}أضف مصطلحًا</a>
+    </div>
+  </div>
+  <div class="credits"><span>معجم أسس للمصطلحات التقنية</span><a href="${repo}">GitHub ${icon("external-link")}</a></div>
+</div></footer>
 <div role="status" id="toast"></div></body></html>`;
   if (path === "/404.html") return write("404.html", html);
   routes.push(path);
@@ -79,7 +99,7 @@ function card(e) {
   const body = e.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   return `<article class="card" data-stage="${e.stage}" data-id="${e.id}" data-names="${e.name}" data-alias="${esc(e.f.sp)}" data-trans="${esc(e.f.trans)}" data-full="${esc(body)}">
     ${badge(e.stage)}${saveButton(e.id)}
-    <a href="${termPath(e.id)}"><h2>${esc(e.short)}</h2><bdi dir="ltr" lang="en">${esc(e.title)}</bdi>${icon("arrow-up-left")}</a></article>`;
+    <a href="${termPath(e.id)}"><h3>${esc(e.short)}</h3><bdi dir="ltr" lang="en">${esc(e.title)}</bdi>${icon("arrow-up-left")}</a></article>`;
 }
 const sorted = [...entries].sort((a, b) =>
   a.title.localeCompare(b.title, "en"),
@@ -92,24 +112,29 @@ page(
   "/",
   "المصطلحات التقنية بالعربية والإنجليزية",
   `
-<section class="hero">
-  <div class="ornament right"></div><div class="ornament left"></div>
-  <div class="intro">
-    <h1>معجم <em>أسس</em> التقني</h1>
-    <p>مصطلحات تقنية بالعربية والإنجليزية، يحرّرها مجتمع أسس.</p>
+<section class="hero" data-enter>
+  ${calligraphy()}
+  <div class="wrap intro">
+    <h1>معجم أسس <span>للمصطلحات التقنية</span></h1>
+    <p><label for="query">ابحث بالعربية أو الإنجليزية</label>، وتعرّف على الترجمات التي يقترحها مجتمع أسس وأسباب اختيارها.</p>
     <div role="search" class="search">
-      ${icon("search")}<input id="query" aria-label="ابحث في المعجم" placeholder="ابحث عن مصطلح بالعربية أو الإنجليزية…" autocomplete="off" spellcheck="false" type="search" dir="auto">
+      ${icon("search")}<input id="query" aria-label="ابحث في المعجم" placeholder="جرّب خوارزمية أو API" autocomplete="off" spellcheck="false" type="search" dir="auto">
       <button type="button" id="clear" aria-label="مسح البحث" class="icon" hidden>${icon("x")}</button><kbd>/</kbd>
       <button type="button" class="icon" id="options" aria-expanded="false" aria-controls="prefs" title="خيارات البحث" aria-label="خيارات البحث">${icon("sliders-horizontal")}</button>
       <div id="prefs" class="popup" hidden>
         <label><input type="checkbox" id="full"> البحث في الشروح أيضًا</label>
         <label><input type="checkbox" id="exact"> مراعاة التشكيل والهمزات</label>
+        <div class="examples">جرّب ${["خوارزمية", "API", "تعمية", "Server"].map((s) => `<button data-query="${s}">${s}</button>`).join("")}</div>
       </div>
     </div>
-    <div class="suggest"><span>جرّب</span>${["خوارزمية", "API", "تعمية", "Server"].map((s) => `<button data-query="${s}">${s}</button>`).join("")}<button id="random">${icon("shuffle")}مصطلح عشوائي</button></div>
+    <div class="suggest">
+      <a class="primary" href="#terms">تصفّح المصطلحات ${icon("chevron-left")}</a>
+      <button class="outline" id="random">${icon("shuffle")}مصطلح عشوائي</button>
+    </div>
   </div>
 </section>
-<section class="wrap browse" aria-label="تصفح المعجم">
+<section class="browse" id="terms" aria-labelledby="terms-title"><div class="wrap">
+<h2 id="terms-title">المصطلحات</h2>
 <div class="bar">
   <div class="filters">${filters.map(([s, label]) => `<button class="${s}" data-stage="${s}" aria-pressed="${s === "all"}">${label}<span>${num(s === "all" ? entries.length : entries.filter((e) => e.stage === s).length)}</span></button>`).join("")}</div>
   <div class="controls"><label class="order">${icon("arrow-down-a-z")}<select id="order" aria-label="ترتيب المصطلحات"><option value="en">أبجديًا</option><option value="reverse">من Z إلى A</option><option value="ar">حسب العربية</option></select>${icon("chevron-down")}</label>
@@ -119,7 +144,7 @@ page(
 <div id="results">${sorted.map(card).join("")}</div>
 <div class="empty" hidden><h2></h2><p></p><a class="primary" href="/editor/">${icon("plus")}اقترح مصطلحًا</a></div>
 <div class="more"><button id="more" class="outline" hidden>عرض المزيد ${icon("chevron-down")}</button></div>
-</section><script type="module" src="/search.js"></script>`,
+</div></section><script type="module" src="/search.js"></script>`,
   "/",
 );
 
