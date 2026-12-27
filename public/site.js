@@ -1,0 +1,98 @@
+export const $ = (q) => document.querySelector(q);
+export const all = (q) => Array.from(document.querySelectorAll(q));
+export function read(key, fallback = null) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function store(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+let timeout;
+export function toast(text) {
+  $("#toast").textContent = text;
+  clearTimeout(timeout);
+  timeout = setTimeout(() => ($("#toast").textContent = ""), 2800);
+}
+$("#theme").onclick = () => {
+  const dark = document.documentElement.classList.toggle("dark");
+  try {
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  } catch {}
+};
+$("#menu").onclick = () =>
+  $("#menu").setAttribute("aria-expanded", $("#nav").classList.toggle("open"));
+function closeNav() {
+  $("#menu").setAttribute("aria-expanded", "false");
+  $("#nav").classList.remove("open");
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("header")) closeNav();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeNav();
+});
+
+export const saved = new Set(read("saved", []));
+export function updateSaves() {
+  for (const b of all("[data-save]")) {
+    const active = saved.has(b.dataset.save);
+    b.setAttribute("aria-pressed", active);
+    b.title = active ? "إزالة من المحفوظات" : "حفظ المصطلح";
+    b.setAttribute(
+      "aria-label",
+      b.title + " " + b.dataset.save.replaceAll("_", " "),
+    );
+  }
+}
+updateSaves();
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-save]");
+  if (b) {
+    const key = b.dataset.save;
+    if (saved.has(key)) saved.delete(key);
+    else saved.add(key);
+    const stored = store("saved", [...saved]);
+    updateSaves();
+    toast(
+      !stored
+        ? "تعذّر الحفظ في هذا المتصفح"
+        : saved.has(key)
+          ? "أُضيف إلى المحفوظات"
+          : "أُزيل من المحفوظات",
+    );
+    document.dispatchEvent(new Event("saved"));
+  }
+  if (e.target.closest("[data-copy-link]")) {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      toast("نُسخ الرابط");
+    } catch {
+      toast("انسخ الرابط من شريط العنوان");
+    }
+  }
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) {
+    saved.clear();
+    for (const key of read("saved", [])) saved.add(key);
+    updateSaves();
+    document.dispatchEvent(new Event("saved"));
+  }
+});
+// Restore the filtered view and scroll position on return from a term.
+const back = $(".back");
+if (
+  back &&
+  document.referrer &&
+  new URL(document.referrer).origin === location.origin &&
+  new URL(document.referrer).pathname === "/"
+)
+  back.href = document.referrer;

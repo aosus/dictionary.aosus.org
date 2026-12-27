@@ -1,0 +1,136 @@
+<h1 id="edit-title">محرّر المصطلحات</h1>
+<p class="hint">
+  عدّل الحقول وراجع النتيجة قبل إرسالها إلى GitHub. تبقى المسودة على جهازك.
+</p>
+<p id="load" role="status">جارٍ تحميل المعجم…</p>
+<div class="workspace" hidden>
+  <form class="panel" id="edit" autocomplete="off">
+    <div class="edit-top">
+      <h2>بيانات المصطلح</h2>
+      <button type="button" id="reset">تجاهل التعديلات</button>
+    </div>
+    <label
+      >المصطلح الإنجليزي<input
+        required
+        id="en"
+        dir="ltr"
+        placeholder="virtual private network"
+        maxlength="90"
+    /></label>
+    <div class="pair">
+      <label
+        >صيغة أخرى<input
+          id="alt"
+          dir="ltr"
+          placeholder="اختياري"
+          maxlength="60"
+      /></label>
+      <label
+        >الاختصار<input id="short" dir="ltr" placeholder="VPN" maxlength="24"
+      /></label>
+    </div>
+    <label
+      >الترجمة العربية<textarea
+        required
+        id="trans"
+        rows="3"
+        placeholder="اسم: شبكة خاصة افتراضية."
+      ></textarea>
+    </label>
+    <small>اكتب كل ترجمة في سطر ينتهي بنقطة.</small>
+    <label
+      >الشرح والأمثلة<textarea
+        id="expl"
+        rows="5"
+        placeholder="متى يُستعمل المصطلح؟ ولماذا اخترت هذه الترجمة؟"
+      ></textarea>
+    </label>
+    <details>
+      <summary>دليل التنسيق</summary>
+      <p>
+        اكتب <bdi>**نص**</bdi> للخط العريض و<bdi dir="ltr"
+          >&lt;&lt;::network&gt;&gt;</bdi
+        >
+        للإحالة إلى مصطلح. افصل الفقرات بسطر فارغ.
+        <a
+          href="https://github.com/noureddin/ysmu/blob/main/Ysmark.md"
+          target="_blank"
+          rel="noopener"
+          >دليل Ysmark</a
+        >
+      </p>
+    </details>
+    <label
+      >المراجع<textarea
+        id="sources"
+        dir="auto"
+        rows="2"
+        placeholder="https://example.org عنوان المصدر"
+      ></textarea>
+    </label>
+    <small>رابط وعنوان لكل مصدر، في سطر مستقل.</small>
+    <div class="pair">
+      <label
+        >مصطلحات مرتبطة<textarea
+          dir="ltr"
+          id="rel"
+          rows="3"
+          placeholder="network"
+        ></textarea>
+      </label>
+      <label
+        >صيغ أخرى للبحث<textarea
+          dir="ltr"
+          id="sp"
+          rows="3"
+          placeholder="VPNs"
+        ></textarea>
+      </label>
+    </div>
+    <small>اكتب بالإنجليزية، مصطلحًا واحدًا في كل سطر.</small>
+    <div id="validation" role="status"></div>
+    <button class="primary" id="review" type="submit">
+      مراجعة الاقتراح
+      <svg class="ico" aria-hidden="true">
+        <use href="/icons.svg#arrow-left"></use>
+      </svg>
+    </button>
+  </form>
+  <aside class="panel preview">
+    <div class="edit-top">
+      <h2>المعاينة</h2>
+      <span id="stage"></span>
+    </div>
+    <h2 id="preview-title" dir="ltr"></h2>
+    <div id="preview" class="prose"></div>
+  </aside>
+</div>
+<dialog id="confirm" aria-labelledby="review-title">
+  <div class="edit-top">
+    <h2 id="review-title">مراجعة الاقتراح</h2>
+    <button id="close" class="icon" aria-label="إغلاق">
+      <svg class="ico" aria-hidden="true"><use href="/icons.svg#x"></use></svg>
+    </button>
+  </div>
+  <p id="path" dir="ltr"></p>
+  <div class="diff"></div>
+  <h3>إرسال الاقتراح عبر GitHub</h3>
+  <p id="explain"></p>
+  <a class="primary" id="issue" rel="noopener" target="_blank"></a>
+  <details>
+    <summary>إنشاء طلب دمج يدويًا</summary>
+    <p id="instructions"></p>
+    <a class="outline" id="manual" target="_blank" rel="noopener"
+      >نسخ النص وفتح المحرّر</a
+    >
+  </details>
+  <details id="source-box">
+    <summary>عرض النص ونسخه</summary>
+    <textarea id="source" readonly rows="6"></textarea>
+    <div class="actions">
+      <button class="outline" id="copy">نسخ نص المصطلح</button>
+      <button class="outline" id="copy-body">نسخ محتوى الاقتراح</button>
+    </div>
+  </details>
+  <p id="copied" role="status"></p>
+</dialog>

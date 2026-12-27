@@ -1,0 +1,70 @@
+name: Dictionary proposal
+on:
+  issues:
+    types: [opened, edited]
+permissions: {}
+concurrency:
+  group: dictionary-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  propose:
+    if: github.event.issue.state == 'open' && startsWith(github.event.issue.body, 'اقتراح من محرّر معجم أسس') && github.event.issue.user.type == 'User'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: proposal/issue-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .node-version
+      - name: Check for an existing proposal
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh pr list --state all --head "$BRANCH" --json number --jq 'length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Validate only the proposed glossary file
+        id: change
+        if: steps.existing.outputs.count == '0'
+        run: node scripts/apply-proposal.js
+      - name: Report invalid or stale proposals
+        if: failure() && steps.change.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment "$ISSUE" --body 'تعذّر فتح طلب الدمج. قد يكون المصطلح قد تغيّر أو كان النص غير مكتمل. راجع أحدث نسخة في المحرّر ثم حدّث وصف هذه المسألة بمحتوى الاقتراح كاملًا.' --edit-last --create-if-none
+      - name: Build and test before pushing
+        if: steps.change.outputs.path
+        run: npm test && npm run build
+      - name: Open a reviewable pull request
+        if: steps.change.outputs.path
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.change.outputs.path }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add -- "$FILE"
+          git commit -m "Dictionary proposal #$ISSUE by @$AUTHOR"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git fetch origin "$BRANCH"
+            git diff --exit-code HEAD FETCH_HEAD
+          else
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+          gh pr create --base main --head "$BRANCH" --title "اقتراح رقم $ISSUE · ${FILE##*/}" --body "$(printf 'اقتراح من @%s\n\nCloses #%s' "$AUTHOR" "$ISSUE")"
+

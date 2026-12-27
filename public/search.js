@@ -1,0 +1,172 @@
+import { normalize, num } from "./dictionary.js";
+import { $, all, read, store, saved, updateSaves } from "./site.js";
+const params = new URLSearchParams(location.search);
+const savedOnly = params.has("saved");
+const query = $("#query"),
+  grid = $("#results"),
+  matches = $("#matches"),
+  order = $("#order");
+const cards = all(".card"),
+  filters = all(".filters button");
+let stage =
+  filters.find((b) => b.dataset.stage === params.get("stage"))?.dataset.stage ||
+  "all";
+let limit = Number(params.get("limit")) || 24;
+query.value = params.get("q") || "";
+order.value = params.get("sort") || "en";
+if (!order.value) order.value = "en";
+for (const key of ["full", "exact"]) $("#" + key).checked = read(key, false);
+if (savedOnly) {
+  $("nav [aria-current]").removeAttribute("aria-current");
+  $("nav a:nth-child(2)").setAttribute("aria-current", "page");
+  $("h1").textContent = "المحفوظات";
+  $(".intro p").textContent = "المصطلحات التي حفظتها على هذا الجهاز.";
+  $(".suggest").hidden = true;
+  query.placeholder = "ابحث في المحفوظات…";
+}
+function view(value) {
+  grid.classList.toggle("list", value === "list");
+  all("[data-view]").forEach((b) =>
+    b.setAttribute("aria-pressed", b.dataset.view === value),
+  );
+  store("view", value);
+}
+view(read("view", "grid"));
+all("[data-view]").forEach((b) => (b.onclick = () => view(b.dataset.view)));
+
+const entries = cards.map((card) => ({
+  card,
+  ...card.dataset,
+  en: card.querySelector("bdi").textContent,
+  ar: card.querySelector("h2").textContent,
+}));
+const collator = new Intl.Collator("ar", { sensitivity: "base" });
+function refresh(reset = true) {
+  if (reset) limit = 24;
+  const norm = (s) => normalize(s, $("#exact").checked);
+  const q = norm(query.value);
+  $("#clear").hidden = !query.value;
+  $("kbd").hidden = !!query.value;
+  const found = [];
+  for (const e of entries) {
+    if (savedOnly && !saved.has(e.id)) continue;
+    const fields = [
+      e.en,
+      e.id,
+      e.ar,
+      ...e.alias.split("\n"),
+      ...e.en.split(/[,()]/),
+    ].map(norm);
+    const rank =
+      !q || fields.includes(q)
+        ? 0
+        : fields.some((s) => s.startsWith(q))
+          ? 1
+          : fields.some((s) => s.includes(q)) || norm(e.trans).includes(q)
+            ? 2
+            : $("#full").checked && norm(e.full).includes(q)
+              ? 3
+              : -1;
+    if (rank >= 0) found.push({ ...e, rank });
+  }
+  for (const b of filters) {
+    const s = b.dataset.stage;
+    b.setAttribute("aria-pressed", stage === s);
+    b.querySelector("span").textContent = num(
+      s === "all" ? found.length : found.filter((e) => e.stage === s).length,
+    );
+  }
+  const result = found.filter((e) => stage === "all" || e.stage === stage);
+  result.sort(
+    (a, b) =>
+      a.rank - b.rank ||
+      (order.value === "ar"
+        ? collator.compare(a.ar, b.ar)
+        : a.en.localeCompare(b.en, "en") *
+          (order.value === "reverse" ? -1 : 1)),
+  );
+  matches.textContent = q
+    ? `نتائج البحث عن «${query.value.trim()}» (${num(result.length)})`
+    : "";
+  grid.replaceChildren(...result.slice(0, limit).map((e) => e.card));
+  updateSaves();
+  $("#more").hidden = result.length <= limit;
+  $(".empty").hidden = result.length !== 0;
+  if (!result.length) {
+    const none = savedOnly && !saved.size;
+    $(".empty h2").textContent = none
+      ? "لم تحفظ أي مصطلح بعد"
+      : "لم نجد مصطلحًا مطابقًا";
+    $(".empty p").textContent = none
+      ? "اضغط على علامة الحفظ بجانب أي مصطلح لتجده هنا."
+      : "جرّب كلمة أخرى أو اختر مرحلة مختلفة.";
+    $(".empty a").hidden = savedOnly;
+  }
+  const next = new URLSearchParams();
+  if (savedOnly) next.set("saved", "1");
+  if (query.value) next.set("q", query.value);
+  if (stage !== "all") next.set("stage", stage);
+  if (order.value !== "en") next.set("sort", order.value);
+  if (limit > 24) next.set("limit", limit);
+  const url = "/" + (next.size ? "?" + next : "");
+  if (location.pathname + location.search !== url)
+    history.replaceState(null, "", url);
+}
+filters.forEach(
+  (b) =>
+    (b.onclick = () => {
+      stage = b.dataset.stage;
+      refresh();
+    }),
+);
+$("#more").onclick = () => {
+  limit += 24;
+  refresh(false);
+};
+$("#random").onclick = () =>
+  location.assign(
+    cards[Math.floor(Math.random() * cards.length)].querySelector("a").href,
+  );
+function search(s) {
+  query.value = s;
+  stage = "all";
+  refresh();
+  query.focus();
+}
+all("[data-query]").forEach((b) => (b.onclick = () => search(b.dataset.query)));
+$("#clear").onclick = () => search("");
+query.oninput = order.onchange = () => refresh();
+function prefs(show) {
+  $("#prefs").hidden = !show;
+  $("#options").setAttribute("aria-expanded", show);
+}
+$("#options").onclick = () => prefs($("#prefs").hidden);
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#prefs,#options")) prefs(false);
+});
+for (const key of ["full", "exact"])
+  $("#" + key).onchange = (e) => {
+    store(key, e.target.checked);
+    refresh();
+  };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("#prefs").hidden) prefs(false);
+    else if (query === document.activeElement) query.blur();
+  }
+  if (
+    e.key === "/" &&
+    document.activeElement !== query &&
+    !e.ctrlKey &&
+    !e.metaKey
+  ) {
+    e.preventDefault();
+    query.focus();
+  }
+  if (e.key === "Enter" && document.activeElement === query)
+    grid.querySelector("a")?.click();
+});
+document.addEventListener("saved", () => {
+  if (savedOnly) refresh(false);
+});
+refresh(false);

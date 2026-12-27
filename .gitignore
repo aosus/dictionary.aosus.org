@@ -1,0 +1,6 @@
+dist/
+node_modules/
+.taste-skill/
+.DS_Store
+.wrangler/
+.env*
