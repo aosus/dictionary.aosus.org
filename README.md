@@ -2,7 +2,7 @@
 
 # معجم أسس التقني
 
-[المعجم](https://dictionary.aosus.org/) · [المحرّر](https://dictionary.aosus.org/editor/) · [الموارد](https://dictionary.aosus.org/resources/) · [دليل الترجمة](https://translation.aosus.org/)
+[المعجم](https://dictionary.aosus.org/) · [المحرّر](https://dictionary.aosus.org/editor/) · [تنزيل المعجم وشرح صيغة TSV](https://dictionary.aosus.org/download/) · [الموارد](https://dictionary.aosus.org/resources/) · [دليل الترجمة](https://translation.aosus.org/)
 
 ## المساهمة
 

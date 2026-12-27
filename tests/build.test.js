@@ -77,3 +77,22 @@ test("the editor ships complete, safely encoded term sources and matching revisi
     assert.deepEqual(data[i], { ...entry, ...source });
   }
 });
+
+test("the download page explains the exported columns and reports the current term count", (t) => {
+  const { read, build } = fixture(t);
+  build();
+  const resources = read("resources/index.html").split("</main>")[0];
+  assert.match(resources, /href="[^"]*\/download\/"/);
+  assert.doesNotMatch(resources, /href="\/ysmu\.tsv"/);
+  assert.match(read("index.html"), /<footer[\s\S]*href="\/download\/"/);
+
+  const page = read("download/index.html");
+  const rows = read("ysmu.tsv").trimEnd().split("\n");
+  const columns = page.match(/<ol>([\s\S]*?)<\/ol>/)[1];
+  assert.equal(columns.match(/<li>/g).length, rows[0].split("\t").length);
+  assert.ok(page.includes(rows.length.toLocaleString("ar-EG") + " مصطلحًا"));
+  assert.match(
+    page,
+    /href="\/ysmu\.tsv" download data-rybbit-event="download_terms"/,
+  );
+});

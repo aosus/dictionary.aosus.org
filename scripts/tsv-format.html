@@ -1,0 +1,64 @@
+<h2 id="tsv-format">صيغة الجدول</h2>
+<p>
+  عند استيراد الملف، اختر ترميز <bdi dir="ltr">UTF-8</bdi> واجعل علامة الجدولة
+  <bdi dir="ltr">(<code>\t</code>)</bdi> فاصلًا بين الخانات. يبدأ الجدول بالمصطلح
+  الأول مباشرةً دون صفّ للعناوين.
+</p>
+<p>
+  لكل مصطلح سطر ينتهي بمحرف <bdi dir="ltr">LF (<code>\n</code>)</bdi>. يضمّ السطر
+  خمس خانات بالترتيب الآتي، وتبقى الفواصل في مواضعها حتى لو خلت إحدى الخانات.
+</p>
+<ol>
+  <li>
+    <strong>العنوان الإنجليزي</strong>
+    يظهر كما في صفحة المصطلح. قد يكون كلمة واحدة مثل
+    <code dir="ltr">commit</code>، أو صيغتين مثل
+    <code dir="ltr">authenticate, authentication</code>. وقد يُضاف اختصار بين
+    قوسين في الحالتين، كما في <code dir="ltr">administrator (admin)</code> أو
+    <code dir="ltr">internationalize, internationalization (i18n)</code>.
+  </li>
+  <li>
+    <strong>الترجمة العربية</strong>
+    تَرِد الترجمة المختصرة دون الشرح. تميّز الأقواس والمسافات بين المجالات والمعاني
+    كما يوضّح <a href="#translation">القسم التالي</a>.
+  </li>
+  <li>
+    <strong>المصطلحات المرتبطة</strong>
+    تفصل مسافة واحدة بين المصطلحات، وتحلّ الشرطة السفلية
+    <code dir="ltr">_</code> محلّ المسافة داخل المصطلح. إذا بدأت الخانة بعلامة
+    <code dir="ltr">@</code> فللمصطلح شرح في المعجم، كما في
+    <code dir="ltr">@ moderator system_administrator</code>.
+  </li>
+  <li>
+    <strong>كلمات العنوان واختصاراته</strong>
+    تفصل مسافة واحدة بين الصيغ، وتُربط كلمات كل صيغة بشرطة سفلية. مثلًا، يُكتب
+    <code dir="ltr">two-factor authentication (2FA)</code> هنا على صورة
+    <code dir="ltr">two-factor_authentication 2FA</code>.
+  </li>
+  <li>
+    <strong>صيغ أخرى للبحث</strong>
+    تشمل تصريفات الفعل والتهجئات البديلة، مثل
+    <code dir="ltr">committed</code> و<code dir="ltr">committing</code> للفعل
+    <code dir="ltr">commit</code>، و<code dir="ltr">colour_scheme</code> بدلًا من
+    <code dir="ltr">color_scheme</code>.
+  </li>
+</ol>
+<h2 id="translation">كيف تُقرأ الترجمة في الخانة الثانية؟</h2>
+<ul>
+  <li>
+    تُفصل فقرات المجالات المختلفة بثلاث مسافات، وتُفصل أسطر الترجمة داخل الفقرة
+    بمسافتين. عند العرض يمكنك استبدال المسافتين بفاصل سطر مثل
+    <code dir="ltr">&lt;br&gt;</code>.
+  </li>
+  <li>
+    يُحاط المجال بأقواس مزدوجة مثل <bdi>{{في أنظمة إدارة النسخ}}</bdi>. إذا تلته
+    مسافتان فهو عنوان للأسطر التالية حتى نهاية الفقرة. وإذا تلته مسافة ميمية
+    واحدة <code dir="ltr">&amp;emsp;</code> فالترجمة في السطر نفسه.
+  </li>
+  <li>
+    يُحاط المعنى الفرعي بأقواس مفردة مثل <bdi>{لأمر خطير}</bdi> في ترجمة
+    <code dir="ltr">alert</code>. وتنطبق عليه القاعدة نفسها، مع استعمال مسافة
+    نونية <code dir="ltr">&amp;ensp;</code> بدل الميمية في السطر نفسه.
+  </li>
+</ul>
+<small>شرح الصيغة مقتبس من <a href="https://github.com/noureddin/ysmu#tsv-format">دليل معجم يسمو</a>.</small>

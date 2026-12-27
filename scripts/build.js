@@ -98,6 +98,7 @@ ${logo}
     <div class="about">${logo}<p>يحرّر مجتمع أسس هذا المعجم لمساعدة المترجمين على اختيار المقابل العربي للمصطلحات التقنية.</p></div>
     <div><h2>المعجم</h2>
       <a href="/#terms">تصفّح المصطلحات</a>
+      <a href="/download/">تنزيل المعجم</a>
       <a href="/resources/">موارد وإرشادات</a>
       <a href="/about/">عن المعجم</a>
     </div>
@@ -218,12 +219,29 @@ write(
     })),
   ),
 );
-write("ysmu.tsv", exportTsv(entries, links));
+const tsv = exportTsv(entries, links);
+const agreedCount = entries.filter((e) => e.stage === "agreed").length;
+const sizeKB = Math.round(Buffer.byteLength(tsv) / 1000);
+write("ysmu.tsv", tsv);
+page(
+  "/download/",
+  "تنزيل المعجم",
+  `<section class="wrap narrow">${back}<article class="reading prose download">
+<h1>تنزيل المعجم</h1>
+<p>هذا جدول نصّي بصيغة <bdi dir="ltr">TSV</bdi> يضمّ المصطلحات المتفق عليها فقط، مع ترجماتها العربية المختصرة دون الشروح. يمكنك فتحه في برنامج جداول البيانات أو استيراده في تطبيقك.</p>
+<div class="download-file">
+  <a class="primary" href="/ysmu.tsv" download data-rybbit-event="download_terms">${icon("download")}تنزيل <bdi dir="ltr">ysmu.tsv</bdi></a>
+  <span>${num(agreedCount)} مصطلحًا · ${num(sizeKB)} كيلوبايت</span>
+</div>
+${readFileSync("scripts/tsv-format.html", "utf8")}
+</article></section>`,
+  "",
+  "نزّل المصطلحات المتفق عليها وترجماتها المختصرة بصيغة TSV وتعرّف على خانات الجدول وكيفية قراءتها.",
+);
 page(
   "/resources/",
   "الموارد",
   `<section class="wrap narrow">${back}<article class="reading prose"><h1>موارد وإرشادات</h1>
-<a class="outline" href="/ysmu.tsv" download data-rybbit-event="download_terms">${icon("download")}تنزيل المصطلحات المتفق عليها (TSV)</a>
 ${renderBody(readFileSync("glossary/notes.ysm", "utf8"), links)}</article></section>`,
   "/resources/",
 );

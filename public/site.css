@@ -1003,13 +1003,13 @@ footer .ico {
   margin: 1.5em 0 0.6em;
   font-size: 1.2em;
 }
-.prose a:not(.outline) {
+.prose a:not(.outline, .primary) {
   color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-color: color-mix(in srgb, var(--blue) 35%, transparent);
 }
-.prose a:hover {
+.prose a:not(.primary):hover {
   color: var(--accent);
   text-decoration-color: currentColor;
 }
@@ -1022,6 +1022,46 @@ footer .ico {
   border-inline-start: 3px solid var(--accent);
   padding: 10px 20px;
   background: var(--ground);
+}
+.download-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.download-file span,
+.download small {
+  font-size: 15px;
+  color: var(--muted);
+}
+.download code {
+  font-size: 0.9em;
+  background: var(--ground);
+  padding: 2px 4px;
+}
+.download p bdi,
+.download li :is(bdi, code) {
+  display: inline-block;
+  max-width: calc(100% - 0.5em);
+  line-height: 1.5;
+}
+.download :is(ol, ul) {
+  padding-inline-start: 1.4em;
+}
+.download ol {
+  list-style: arabic-indic;
+}
+.download li {
+  margin-block: 0.8em;
+}
+.download li::marker {
+  font-weight: 700;
+  color: var(--accent);
+}
+.download strong {
+  display: block;
 }
 .senses {
   padding: 16px 22px;
