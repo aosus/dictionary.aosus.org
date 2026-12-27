@@ -2,12 +2,17 @@
 <p class="hint">
   عدّل الحقول وراجع النتيجة قبل إرسالها إلى GitHub. تبقى المسودة على جهازك.
 </p>
-<p id="load" role="status">جارٍ تحميل المعجم…</p>
-<div class="workspace" hidden>
+<div id="load" role="status">
+  <span id="load-message">لم يبدأ المحرّر بعد.</span>
+  <a href="">إعادة المحاولة</a>
+  <a href="/">العودة إلى المعجم</a>
+  <noscript>يتطلّب المحرّر تفعيل جافاسكربت.</noscript>
+</div>
+<div class="workspace" inert aria-busy="true">
   <form class="panel" id="edit" autocomplete="off">
     <div class="edit-top">
       <h2>بيانات المصطلح</h2>
-      <button type="button" id="reset">تجاهل التعديلات</button>
+      <button type="button" id="reset" disabled>تجاهل التعديلات</button>
     </div>
     <label
       >المصطلح الإنجليزي<input
@@ -89,7 +94,7 @@
     </div>
     <small>اكتب بالإنجليزية، مصطلحًا واحدًا في كل سطر.</small>
     <div id="validation" role="status"></div>
-    <button class="primary" id="review" type="submit">
+    <button class="primary" id="review" type="submit" disabled>
       مراجعة الاقتراح
       <svg class="ico" aria-hidden="true">
         <use href="/icons.svg#arrow-left"></use>

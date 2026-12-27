@@ -1,13 +1,29 @@
 export const $ = (q) => document.querySelector(q);
 export const all = (q) => Array.from(document.querySelectorAll(q));
-// Search and editing must still load when an extension blocks analytics.js.
+// Keep optional analytics out of the parser's ordered module queue. Buffer
+// early interactions while the module loads, including editor_opened.
+let earlyActivity = [];
 export function track(name, properties = {}) {
+  if (earlyActivity) {
+    if (earlyActivity.length < 32) earlyActivity.push([name, properties]);
+    return;
+  }
   document.dispatchEvent(
     new CustomEvent("dictionary:activity", {
       detail: { name, properties },
     }),
   );
 }
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    await import("./analytics.js");
+    const queued = earlyActivity;
+    earlyActivity = null;
+    for (const event of queued) track(...event);
+  } catch {
+    earlyActivity = null;
+  }
+});
 export function read(key, fallback = null) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -55,7 +71,11 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-export const saved = new Set(read("saved", []));
+function savedTerms() {
+  const items = read("saved", []);
+  return Array.isArray(items) ? items : [];
+}
+export const saved = new Set(savedTerms());
 export function updateSaves() {
   for (const b of all("[data-save]")) {
     const active = saved.has(b.dataset.save);
@@ -99,7 +119,7 @@ document.addEventListener("click", async (e) => {
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) {
     saved.clear();
-    for (const key of read("saved", [])) saved.add(key);
+    for (const key of savedTerms()) saved.add(key);
     updateSaves();
     document.dispatchEvent(new Event("saved"));
   }
@@ -113,7 +133,8 @@ if (back && document.referrer) {
     // Referrers don't include fragments. Restore search from the previous
     // same-origin history entry without persisting queries to storage.
     const nav = window.navigation;
-    const prior = nav?.entries()[nav.currentEntry.index - 1]?.url;
+    const prior =
+      nav?.currentEntry && nav.entries()[nav.currentEntry.index - 1]?.url;
     if (prior?.startsWith(previous.href + "#?"))
       previous.hash = new URL(prior).hash;
     if (

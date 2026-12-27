@@ -24,11 +24,6 @@ for (const area of [$("#preview"), $("#confirm")])
     if (event.target.closest("a")) event.stopPropagation();
   });
 
-async function load(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw Error("تعذّر تحميل بيانات المصطلح.");
-  return response.json();
-}
 function diff(before, after) {
   // Keep unchanged context outside the changed range legible for long entries.
   const left = before ? before.trim().split("\n") : [];
@@ -52,15 +47,19 @@ function diff(before, after) {
     block("div", right.slice(right.length - suffix, right.length - suffix + 2))
   );
 }
-async function start() {
+export function start() {
   const id = new URLSearchParams(location.search).get("term");
-  const entries = await load("/entries.json");
+  const entries = JSON.parse($("#editor-data").textContent);
   const links = aliases(entries);
   const entry = entries.find((e) => e.id === id);
-  if (id && !entry) throw Error("لم نجد هذا المصطلح في المعجم.");
-  const { raw, hash } = entry
-    ? await load(termPath(id) + "source.json")
-    : { raw: "", hash: "new" };
+  if (id && !entry) {
+    $("#load-message").textContent = "لم نجد هذا المصطلح في المعجم.";
+    $("#load").hidden = false;
+    $(".workspace").hidden = true;
+    track("editor_load_failed", { reason: "unknown_term" });
+    return;
+  }
+  const { raw, hash } = entry ?? { raw: "", hash: "new" };
   const stage = entry?.stage || "experimental";
   const fields = parseFields(raw);
   const [en = "", alt = "", short = ""] = (entry?.name || "")
@@ -76,7 +75,6 @@ async function start() {
     Object.keys(initial).forEach((k) => ($("#" + k).value = obj[k] ?? ""));
   const existing = read(key);
   const mode = entry ? "edit" : "new";
-  track("editor_opened", { mode, restored: !!existing });
   let step, lastField, stopWatching;
   function begin() {
     if (step) return;
@@ -117,8 +115,6 @@ async function start() {
     input.readOnly = !!entry;
     if (entry && !input.value) input.placeholder = "—";
   }
-  $("#load").hidden = true;
-  $(".workspace").hidden = false;
   $("#edit-title").textContent = entry ? "تعديل مصطلح" : "إضافة مصطلح";
   $("#stage").innerHTML = badge(stage);
   if (entry) {
@@ -250,8 +246,8 @@ async function start() {
     handoff("issue");
   };
   update();
+  $(".workspace").removeAttribute("inert");
+  $(".workspace").removeAttribute("aria-busy");
+  $("#load").hidden = true;
+  track("editor_opened", { mode, restored: !!existing });
 }
-start().catch((e) => {
-  $("#load").textContent = e.message;
-  track("editor_load_failed");
-});

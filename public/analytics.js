@@ -20,38 +20,39 @@ function track(name, properties = {}) {
   else if (pending && pending.length < 32) pending.push([name, properties]);
 }
 
-// Load after search has migrated old ?q= links. Keep the script inert on
-// local and preview hosts, including Cloudflare pull request previews.
+// site.js imports this module after DOMContentLoaded, once search has
+// migrated old ?q= links and the application is interactive.
 if (pending) {
   document.addEventListener("dictionary:activity", ({ detail }) =>
     track(detail.name, detail.properties),
   );
-  document.addEventListener("DOMContentLoaded", () => {
-    if (
-      new URLSearchParams(location.search).has("q") ||
-      (document.referrer && new URL(document.referrer).searchParams.has("q"))
-    ) {
-      pending = null;
-      return;
-    }
-    const script = document
-      .importNode(document.querySelector("#analytics").content, true)
-      .querySelector("script");
-    script.onload = () =>
-      window.rybbit?.onReady((api) => {
-        // The SDK sends the initial pageview just after its ready callbacks.
-        queueMicrotask(() => {
-          client = api;
-          for (const event of pending) track(...event);
-          pending = null;
-          observeReading();
-        });
+  loadTracker();
+}
+function loadTracker() {
+  if (
+    new URLSearchParams(location.search).has("q") ||
+    (document.referrer && new URL(document.referrer).searchParams.has("q"))
+  ) {
+    pending = null;
+    return;
+  }
+  const script = document
+    .importNode(document.querySelector("#analytics").content, true)
+    .querySelector("script");
+  script.onload = () =>
+    window.rybbit?.onReady((api) => {
+      // The SDK sends the initial pageview just after its ready callbacks.
+      queueMicrotask(() => {
+        client = api;
+        for (const event of pending) track(...event);
+        pending = null;
+        observeReading();
       });
-    script.onerror = () => {
-      pending = null;
-    };
-    document.head.append(script);
-  });
+    });
+  script.onerror = () => {
+    pending = null;
+  };
+  document.head.append(script);
 }
 
 function observeReading() {

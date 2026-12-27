@@ -2,9 +2,11 @@ import {
   cpSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { calligraphy } from "./pattern.js";
 import { loadEntries, exportTsv } from "./entries.js";
 import {
@@ -26,6 +28,19 @@ const logo = `<a href="https://aosus.org/" class="logo" aria-label="موقع أ�
 rmSync("dist", { recursive: true, force: true });
 cpSync("public", "dist", { recursive: true });
 const write = (path, data) => writeFileSync("dist/" + path, data);
+// The CDN caches JS and CSS for a year. Version the entire module graph
+// together so relative imports cannot resolve to a previous build.
+const files = readdirSync("public")
+  .filter((name) => /\.(js|css)$/.test(name))
+  .sort();
+const version = createHash("sha256");
+for (const file of files)
+  version.update(file).update(readFileSync("public/" + file));
+const assets = "/assets/" + version.digest("hex").slice(0, 16);
+mkdirSync("dist" + assets, { recursive: true });
+for (const file of files)
+  cpSync("public/" + file, "dist" + assets + "/" + file);
+
 function page(
   path,
   label,
@@ -54,10 +69,15 @@ function page(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#008a2f">
 <link rel="preload" as="font" href="/fonts/almarai/Almarai-700-arabic.woff2" type="font/woff2" crossorigin>
-<script src="/theme.js"></script>
-<link rel="stylesheet" href="/site.css">
-<script type="module" src="/site.js"></script>
-<script type="module" src="/analytics.js"></script>
+<script src="${assets}/theme.js"></script>
+<link rel="stylesheet" href="${assets}/site.css">
+${
+  path === "/editor/"
+    ? `<script defer src="${assets}/editor-start.js"></script>
+${["editor", "dictionary", "proposal", "submission"].map((name) => `<link rel="modulepreload" href="${assets}/${name}.js">`).join("\n")}`
+    : ""
+}
+<script type="module" src="${assets}/site.js"></script>
 </head>
 <body>
 <template id="analytics">
@@ -148,7 +168,7 @@ page(
 <div id="results">${sorted.map(card).join("")}</div>
 <div class="empty" hidden><h2></h2><p></p><a class="primary" href="/editor/" data-rybbit-event="editor_click" data-rybbit-prop-from="no_results">${icon("plus")}اقترح مصطلحًا</a></div>
 <div class="more"><button id="more" class="outline" data-rybbit-event="more_terms" hidden>عرض المزيد ${icon("chevron-down")}</button></div>
-</div></section><script type="module" src="/search.js"></script>`,
+</div></section><script type="module" src="${assets}/search.js"></script>`,
   "/",
 );
 
@@ -225,10 +245,23 @@ page(
 </article></section>`,
   "/about/",
 );
+// Keep source text and its revision in the same response. Escape opening
+// tags so even literal HTML in a glossary file stays inside the data block.
+const editorData = JSON.stringify(
+  entries.map(({ id, stage, name, title, raw, hash }) => ({
+    id,
+    stage,
+    name,
+    title,
+    raw,
+    hash,
+  })),
+).replaceAll("<", "\\u003c");
 page(
   "/editor/",
   "محرّر المصطلحات",
-  `<div class="wrap editor">${back}${readFileSync("scripts/editor.html", "utf8")}</div><script type="module" src="/editor.js"></script>`,
+  `<div class="wrap editor">${back}${readFileSync("scripts/editor.html", "utf8")}</div>
+  <script id="editor-data" type="application/json">${editorData}</script>`,
 );
 page(
   "/404.html",
