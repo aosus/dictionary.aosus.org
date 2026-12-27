@@ -77,7 +77,7 @@ function page(
 
 function card(e) {
   const body = e.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  return `<article class="card" data-stage="${e.stage}" data-id="${e.id}" data-alias="${esc(e.f.sp)}" data-trans="${esc(e.f.trans)}" data-full="${esc(body)}">
+  return `<article class="card" data-stage="${e.stage}" data-id="${e.id}" data-names="${e.name}" data-alias="${esc(e.f.sp)}" data-trans="${esc(e.f.trans)}" data-full="${esc(body)}">
     ${badge(e.stage)}${saveButton(e.id)}
     <a href="${termPath(e.id)}"><h2>${esc(e.short)}</h2><bdi dir="ltr" lang="en">${esc(e.title)}</bdi>${icon("arrow-up-left")}</a></article>`;
 }
@@ -149,6 +149,24 @@ write(
   "entries.json",
   JSON.stringify(
     entries.map(({ id, stage, name, title }) => ({ id, stage, name, title })),
+  ),
+);
+// Keep the translation site's JSON endpoint usable by existing clients.
+write(
+  "search-index.json",
+  JSON.stringify(
+    entries.map(({ stage, id, title, f, html }) => ({
+      s: stage,
+      id,
+      t: title,
+      a: f.trans.replace(/[{}]/g, "").replaceAll("\n", " "),
+      k: f.sp.trim().replaceAll(" ", "_").replaceAll("\n", " "),
+      b: html
+        .replace(/^.*?<\/div><\/div>/s, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    })),
   ),
 );
 write("ysmu.tsv", exportTsv(entries, links));

@@ -8,10 +8,24 @@ const query = $("#query"),
   order = $("#order");
 const cards = all(".card"),
   filters = all(".filters button");
+// Legacy glossary bookmarks use the filename, a synonym or an abbreviation.
+function openBookmark() {
+  if (!location.hash || location.hash === "#main") return;
+  const key = location.hash.slice(1).toLowerCase();
+  const target = cards.find((c) =>
+    c.dataset.names.toLowerCase().split(",").filter(Boolean).includes(key),
+  );
+  if (target) location.replace(target.querySelector("a").href);
+}
+openBookmark();
+window.addEventListener("hashchange", openBookmark);
 let stage =
   filters.find((b) => b.dataset.stage === params.get("stage"))?.dataset.stage ||
   "all";
-let limit = Number(params.get("limit")) || 24;
+let limit = Math.max(
+  24,
+  Math.min(cards.length, parseInt(params.get("limit"), 10) || 24),
+);
 query.value = params.get("q") || "";
 order.value = params.get("sort") || "en";
 if (!order.value) order.value = "en";

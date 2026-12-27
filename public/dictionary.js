@@ -55,6 +55,8 @@ export const normalize = (str, exact = false) =>
         .normalize("NFKD")
         .replace(/[\p{M}ـ]/gu, "")
         .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[\u200c\u200d\u202a-\u202e]/g, "")
   )
     .toLowerCase()
     .replace(/[-_\s]+/g, " ")
@@ -121,7 +123,7 @@ export function aliases(entries) {
   return map;
 }
 export function validate(f, links) {
-  if (!f.trans.trim() || !/\p{Script=Arabic}/u.test(f.trans))
+  if (!shortTranslation(f.trans) || !/\p{Script=Arabic}/u.test(f.trans))
     throw Error("اكتب الترجمة بالعربية.");
   if (/\n\s*\n/.test(f.trans)) throw Error("اكتب الشرح في الحقل المخصّص له.");
   if (lines(f.trans).some((l) => !/(?:\.|\.\)|\})$/.test(l)))
@@ -269,7 +271,10 @@ export function renderBody(text, links) {
           "</ul>",
       );
     } else if (/^\[\[[a-z]+\]\]\n== /.test(block)) {
-      chunks.push("<h2>" + esc(block.split("== ")[1]) + "</h2>");
+      const anchor = block.slice(2, block.indexOf("]]"));
+      chunks.push(
+        '<h2 id="' + esc(anchor) + '">' + esc(block.split("== ")[1]) + "</h2>",
+      );
     } else chunks.push("<p>" + inline(block, links) + "</p>");
   }
   if (stack.length) throw Error("راجع نهاية القائمة أو الاقتباس.");
