@@ -1,7 +1,12 @@
 import { normalize, num } from "./dictionary.js";
-import { $, all, read, store, saved, updateSaves } from "./site.js";
+import { $, all, read, store, saved, updateSaves, track } from "./site.js";
 const params = new URLSearchParams(location.search);
 const savedOnly = params.has("saved");
+// Rybbit captures URL parameters and SPA navigations. Keep live search
+// state in an ordinary fragment, preserving older query-string links.
+if (location.hash.startsWith("#?"))
+  for (const [key, value] of new URLSearchParams(location.hash.slice(2)))
+    params.set(key, value);
 const query = $("#query"),
   grid = $("#results"),
   matches = $("#matches"),
@@ -10,7 +15,12 @@ const cards = all(".card"),
   filters = all(".filters button");
 // Legacy glossary bookmarks use the filename, a synonym or an abbreviation.
 function openBookmark() {
-  if (!location.hash || ["#main", "#terms"].includes(location.hash)) return;
+  if (
+    !location.hash ||
+    location.hash.startsWith("#?") ||
+    ["#main", "#terms"].includes(location.hash)
+  )
+    return;
   const key = location.hash.slice(1).toLowerCase();
   const target = cards.find((c) =>
     c.dataset.names.toLowerCase().split(",").filter(Boolean).includes(key),
@@ -48,7 +58,13 @@ function view(value) {
   store("view", value);
 }
 view(read("view", "grid"));
-all("[data-view]").forEach((b) => (b.onclick = () => view(b.dataset.view)));
+all("[data-view]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      view(b.dataset.view);
+      track("results_view", { view: b.dataset.view });
+    }),
+);
 
 const entries = cards.map((card) => ({
   card,
@@ -57,6 +73,35 @@ const entries = cards.map((card) => ({
   ar: card.querySelector("h3").textContent,
 }));
 const collator = new Intl.Collator("ar", { sensitivity: "base" });
+let count = 0;
+let searchTimer;
+function finishSearch() {
+  if (!searchTimer) return;
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  track("search", {
+    results: count,
+    scope: savedOnly ? "saved" : "all",
+    stage,
+    full: $("#full").checked,
+    exact: $("#exact").checked,
+  });
+}
+function scheduleSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = query.value.trim() ? setTimeout(finishSearch, 750) : null;
+}
+window.addEventListener("pagehide", finishSearch);
+grid.addEventListener("click", (event) => {
+  const card = event.target.closest(".card a")?.closest(".card");
+  if (!card) return;
+  finishSearch();
+  track("term_selected", {
+    term: card.dataset.id,
+    position: Array.from(grid.children).indexOf(card) + 1,
+    source: query.value.trim() ? "search" : savedOnly ? "saved" : "browse",
+  });
+});
 function refresh(reset = true) {
   if (reset) limit = 24;
   const norm = (s) => normalize(s, $("#exact").checked);
@@ -94,6 +139,7 @@ function refresh(reset = true) {
     );
   }
   const result = found.filter((e) => stage === "all" || e.stage === stage);
+  count = result.length;
   result.sort(
     (a, b) =>
       a.rank - b.rank ||
@@ -120,13 +166,17 @@ function refresh(reset = true) {
     $(".empty a").hidden = savedOnly;
   }
   const next = new URLSearchParams();
-  if (savedOnly) next.set("saved", "1");
   if (query.value) next.set("q", query.value);
   if (stage !== "all") next.set("stage", stage);
   if (order.value !== "en") next.set("sort", order.value);
   if (limit > 24) next.set("limit", limit);
-  const url = "/" + (next.size ? "?" + next : "");
-  if (location.pathname + location.search !== url)
+  const fragment = next.size
+    ? "#?" + next
+    : location.hash.startsWith("#?")
+      ? ""
+      : location.hash;
+  const url = (savedOnly ? "/?saved=1" : "/") + fragment;
+  if (location.pathname + location.search + location.hash !== url)
     history.replaceState(null, "", url);
 }
 filters.forEach(
@@ -134,6 +184,7 @@ filters.forEach(
     (b.onclick = () => {
       stage = b.dataset.stage;
       refresh();
+      track("filter_terms", { stage, results: count });
     }),
 );
 $("#more").onclick = () => {
@@ -152,6 +203,7 @@ function search(value) {
     query.focus({ preventScroll: true });
   }
   refresh();
+  scheduleSearch();
   // Keep the field visible when the opening section changes height.
   const rect = query.getBoundingClientRect();
   if (rect.top < $("header").offsetHeight || rect.bottom > innerHeight)
@@ -160,7 +212,10 @@ function search(value) {
 all("[data-query]").forEach((b) => (b.onclick = () => search(b.dataset.query)));
 $("#clear").onclick = () => search("");
 query.oninput = () => search();
-order.onchange = () => refresh();
+order.onchange = () => {
+  refresh();
+  track("sort_terms", { order: order.value });
+};
 function prefs(show) {
   $("#prefs").hidden = !show;
   $("#options").setAttribute("aria-expanded", show);
@@ -173,6 +228,7 @@ for (const key of ["full", "exact"])
   $("#" + key).onchange = (e) => {
     store(key, e.target.checked);
     refresh();
+    track("search_option", { option: key, enabled: e.target.checked });
   };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
@@ -195,3 +251,6 @@ document.addEventListener("saved", () => {
   if (savedOnly) refresh(false);
 });
 refresh(false);
+if (query.value) scheduleSearch();
+else if (!savedOnly && location.hash.startsWith("#?"))
+  $("#terms").scrollIntoView();

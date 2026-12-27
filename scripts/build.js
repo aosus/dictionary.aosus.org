@@ -57,14 +57,18 @@ function page(
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/site.css">
 <script type="module" src="/site.js"></script>
+<script type="module" src="/analytics.js"></script>
 </head>
 <body>
+<template id="analytics">
+<script src="https://ry.aosus.org/api/script.js?siteId=c00dacaa965c" defer data-replay-block-selector="main"></script>
+</template>
 <header class="nav"><div class="wrap top">
 <a class="skip" href="#main">تخطّ إلى المحتوى</a>
 ${logo}
-<nav id="nav">${nav.map(([url, text]) => `<a href="${url}" ${active === url ? 'aria-current="page"' : ""}>${text}</a>`).join("")}</nav>
+<nav id="nav">${nav.map(([url, text]) => `<a href="${url}" data-rybbit-event="navigation" data-rybbit-prop-destination="${url}" ${active === url ? 'aria-current="page"' : ""}>${text}</a>`).join("")}</nav>
 <div class="tools">
-<a href="/editor/" class="add">${icon("plus")}أضف مصطلحًا</a>
+<a href="/editor/" class="add" data-rybbit-event="editor_click" data-rybbit-prop-from="header">${icon("plus")}أضف مصطلحًا</a>
 <button class="icon" id="theme" title="تغيير المظهر" aria-label="تغيير المظهر">${icon("moon")}${icon("sun")}</button>
 <button class="icon" id="menu" aria-expanded="false" aria-controls="nav" aria-label="القائمة">${icon("menu")}</button>
 </div></div></header>
@@ -83,7 +87,7 @@ ${logo}
       <a href="https://discourse.aosus.org/t/topic/2487">نقاش المصطلحات ${icon("external-link")}</a>
     </div>
     <div><h2>ساهم في المعجم</h2>
-      <a href="/editor/" class="primary">${icon("plus")}أضف مصطلحًا</a>
+      <a href="/editor/" class="primary" data-rybbit-event="editor_click" data-rybbit-prop-from="footer">${icon("plus")}أضف مصطلحًا</a>
     </div>
   </div>
   <div class="credits"><span>معجم أسس للمصطلحات التقنية</span><a href="${repo}">GitHub ${icon("external-link")}</a></div>
@@ -128,8 +132,8 @@ page(
       </div>
     </div>
     <div class="suggest">
-      <a class="primary" href="#terms">تصفّح المصطلحات ${icon("chevron-left")}</a>
-      <button class="outline" id="random">${icon("shuffle")}مصطلح عشوائي</button>
+      <a class="primary" href="#terms" data-rybbit-event="browse_terms">تصفّح المصطلحات ${icon("chevron-left")}</a>
+      <button class="outline" id="random" data-rybbit-event="random_term">${icon("shuffle")}مصطلح عشوائي</button>
     </div>
   </div>
 </section>
@@ -142,8 +146,8 @@ page(
 </div>
 <div class="status" role="status" id="matches"></div>
 <div id="results">${sorted.map(card).join("")}</div>
-<div class="empty" hidden><h2></h2><p></p><a class="primary" href="/editor/">${icon("plus")}اقترح مصطلحًا</a></div>
-<div class="more"><button id="more" class="outline" hidden>عرض المزيد ${icon("chevron-down")}</button></div>
+<div class="empty" hidden><h2></h2><p></p><a class="primary" href="/editor/" data-rybbit-event="editor_click" data-rybbit-prop-from="no_results">${icon("plus")}اقترح مصطلحًا</a></div>
+<div class="more"><button id="more" class="outline" data-rybbit-event="more_terms" hidden>عرض المزيد ${icon("chevron-down")}</button></div>
 </div></section><script type="module" src="/search.js"></script>`,
   "/",
 );
@@ -159,7 +163,7 @@ for (const e of entries) {
     <button type="button" class="icon" data-copy-link aria-label="نسخ رابط المصطلح" title="نسخ الرابط">${icon("link")}</button>${saveButton(e.id)}</div>
     <h1 dir="ltr" lang="en">${esc(e.title)}</h1>
     <div class="prose">${e.html}</div>
-    <div class="actions"><a class="primary" href="/editor/?term=${e.id}">${icon("pencil")}اقترح تعديلًا</a>
+    <div class="actions"><a class="primary" href="/editor/?term=${e.id}" data-rybbit-event="editor_click" data-rybbit-prop-from="term">${icon("pencil")}اقترح تعديلًا</a>
     <a class="outline" href="${repo}/commits/main/${e.path}">${icon("history")}سجل التعديلات</a></div>
     </article></section>`,
     "/",
@@ -199,7 +203,7 @@ page(
   "/resources/",
   "الموارد",
   `<section class="wrap narrow">${back}<article class="reading prose"><h1>موارد وإرشادات</h1>
-<a class="outline" href="/ysmu.tsv" download>${icon("download")}تنزيل المصطلحات المتفق عليها (TSV)</a>
+<a class="outline" href="/ysmu.tsv" download data-rybbit-event="download_terms">${icon("download")}تنزيل المصطلحات المتفق عليها (TSV)</a>
 ${renderBody(readFileSync("glossary/notes.ysm", "utf8"), links)}</article></section>`,
   "/resources/",
 );
@@ -215,6 +219,8 @@ page(
     .join("")}
 <h2>كيف أساهم؟</h2><p>افتح المصطلح واختر «اقترح تعديلًا»، أو <a href="/editor/">أضف مصطلحًا</a>. بعد المعاينة، أرسل الاقتراح بحسابك على GitHub ليُفتح طلب دمج للمراجعة، أو افتح طلب الدمج بنفسك. لا يتغيّر المعجم المنشور إلا بعد الدمج.</p>
 <p>يمكنك أيضًا <a href="https://discourse.aosus.org/t/topic/2487">مناقشة المصطلحات في مجتمع أسس</a>. تُحفظ المفضلة ومسودات التحرير في هذا المتصفح فقط.</p>
+<h2>إحصاءات الاستخدام</h2>
+<p>نستخدم Rybbit على خادم أسس لمعرفة الصفحات التي يزورها القرّاء، والأزرار التي يستخدمونها، والمرحلة التي يصلون إليها عند اقتراح تعديل. لا نرسل نص البحث أو المسودة إلى الإحصاءات. عند المتابعة إلى GitHub، قد يقارن المتصفّح اقتراحك بالمساهمات العلنية الأخيرة للتحقق من إرساله. يمكنك تعطيل القياس بتفعيل إشارة عدم التتبّع أو التحكم العالمي في الخصوصية في متصفّحك.</p>
 <p>الشعار والهوية من <a href="https://github.com/aosus/Design">تصاميم أسس</a> · <a href="/brand/LICENSE.md">CC BY-ND 4.0</a>. الأيقونات من <a href="/icons-LICENSE.txt">Lucide</a>.</p>
 </article></section>`,
   "/about/",

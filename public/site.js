@@ -1,5 +1,13 @@
 export const $ = (q) => document.querySelector(q);
 export const all = (q) => Array.from(document.querySelectorAll(q));
+// Search and editing must still load when an extension blocks analytics.js.
+export function track(name, properties = {}) {
+  document.dispatchEvent(
+    new CustomEvent("dictionary:activity", {
+      detail: { name, properties },
+    }),
+  );
+}
 export function read(key, fallback = null) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -68,6 +76,7 @@ document.addEventListener("click", async (e) => {
     else saved.add(key);
     const stored = store("saved", [...saved]);
     updateSaves();
+    track("bookmark_change", { term: key, saved: saved.has(key), stored });
     toast(
       !stored
         ? "تعذّر الحفظ في هذا المتصفح"
@@ -80,6 +89,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("[data-copy-link]")) {
     try {
       await navigator.clipboard.writeText(location.href);
+      track("term_link_copied");
       toast("نُسخ الرابط");
     } catch {
       toast("انسخ الرابط من شريط العنوان");
@@ -100,8 +110,15 @@ const back = $(".back");
 if (back && document.referrer) {
   const previous = new URL(document.referrer);
   if (previous.origin === location.origin && previous.pathname === "/") {
+    // Referrers don't include fragments. Restore search from the previous
+    // same-origin history entry without persisting queries to storage.
+    const nav = window.navigation;
+    const prior = nav?.entries()[nav.currentEntry.index - 1]?.url;
+    if (prior?.startsWith(previous.href + "#?"))
+      previous.hash = new URL(prior).hash;
     if (
       $(".reading [data-copy-link]") &&
+      !previous.hash &&
       !previous.searchParams.get("q") &&
       !previous.searchParams.has("saved")
     )

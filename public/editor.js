@@ -1,4 +1,4 @@
-import { $, all, read, store, toast } from "./site.js";
+import { $, all, read, store, toast, track } from "./site.js";
 import {
   esc,
   aliases,
@@ -15,6 +15,14 @@ import {
   badge,
 } from "./dictionary.js";
 import { issueLink } from "./proposal.js";
+import { watchSubmission } from "./submission.js";
+
+// The SDK's automatic outbound tracking includes the complete link. GitHub
+// links can contain the whole draft, and preview links are unpublished.
+for (const area of [$("#preview"), $("#confirm")])
+  area.addEventListener("click", (event) => {
+    if (event.target.closest("a")) event.stopPropagation();
+  });
 
 async function load(url) {
   const response = await fetch(url);
@@ -67,6 +75,41 @@ async function start() {
   const fill = (obj) =>
     Object.keys(initial).forEach((k) => ($("#" + k).value = obj[k] ?? ""));
   const existing = read(key);
+  const mode = entry ? "edit" : "new";
+  track("editor_opened", { mode, restored: !!existing });
+  let step, lastField, stopWatching;
+  function begin() {
+    if (step) return;
+    step = "started";
+    track("edit_started", { mode, restored: !!existing });
+  }
+  function handoff(method) {
+    if (step === "confirmed") return;
+    step = "github";
+    track("edit_handoff", {
+      mode,
+      method,
+      paste: method === "issue" && proposal.paste,
+    });
+    stopWatching?.();
+    if (!window.rybbit?.event) return;
+    stopWatching = watchSubmission(
+      { method, body: proposal.body, ...draft, since: Date.now() },
+      () => {
+        step = "confirmed";
+        track("edit_submitted", { mode, method });
+      },
+    );
+  }
+  window.addEventListener("pagehide", () => {
+    if (step && step !== "github" && step !== "confirmed")
+      track("edit_left_before_github", {
+        mode,
+        step,
+        last_field: lastField,
+        valid: !!draft,
+      });
+  });
   fill(existing || initial);
   if (existing) toast("استُعيدت مسودتك");
   for (const k of ["en", "alt", "short"]) {
@@ -131,9 +174,17 @@ async function start() {
       $("#validation").textContent = err.message;
     }
   }
-  $("#edit").oninput = update;
+  $("#edit").oninput = (event) => {
+    if (step === "confirmed") step = null;
+    lastField = event.target.id;
+    begin();
+    update();
+  };
   $("#reset").onclick = () => {
     if (confirm("تجاهل التعديلات والعودة إلى النسخة الأصلية؟")) {
+      track("edit_discarded", { mode, step: step || "restored" });
+      stopWatching?.();
+      step = lastField = null;
       fill(initial);
       update();
     }
@@ -165,6 +216,11 @@ async function start() {
     $("#source").value = draft.text;
     all("dialog details").forEach((el) => (el.open = false));
     dialog.showModal();
+    begin();
+    if (step === "started") {
+      step = "reviewed";
+      track("edit_reviewed", { mode });
+    }
   };
   async function copy(body) {
     const text = body ? proposal.body : draft.text;
@@ -185,10 +241,17 @@ async function start() {
   $("#close").onclick = () => dialog.close();
   $("#copy").onclick = () => copy(false);
   $("#copy-body").onclick = () => copy(true);
-  $("#manual").onclick = () => copy(false);
+  $("#manual").onclick = () => {
+    copy(false);
+    handoff("manual");
+  };
   $("#issue").onclick = () => {
     if (proposal.paste) copy(true);
+    handoff("issue");
   };
   update();
 }
-start().catch((e) => ($("#load").textContent = e.message));
+start().catch((e) => {
+  $("#load").textContent = e.message;
+  track("editor_load_failed");
+});
