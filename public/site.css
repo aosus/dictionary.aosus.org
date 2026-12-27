@@ -508,6 +508,9 @@ h1 {
 .suggest .ico {
   width: 16px;
 }
+#random:dir(rtl) .ico {
+  transform: scaleX(-1);
+}
 .search {
   display: flex;
   width: min(100%, 680px);

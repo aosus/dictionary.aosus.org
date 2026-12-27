@@ -154,7 +154,7 @@ page(
     </div>
     <div class="suggest">
       <a class="primary" href="#terms" data-rybbit-event="browse_terms">تصفّح المصطلحات ${icon("chevron-left")}</a>
-      <button class="outline" id="random" data-rybbit-event="random_term">${icon("shuffle")}مصطلح عشوائي</button>
+      <button class="outline" id="random" data-rybbit-event="random_term">مصطلح عشوائي${icon("shuffle")}</button>
     </div>
   </div>
 </section>
